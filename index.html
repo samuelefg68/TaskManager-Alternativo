@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Monitor do PC</title>
+<style>
+*{-webkit-box-sizing:border-box;box-sizing:border-box}
+html,body{margin:0;padding:0;background:#E9E9EB;color:#0A0A0A;
+  font-family:-apple-system,"SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+body{padding:12px}
+/* fundo cinza-claro com sombras e luzes suaves, so para o vidro ter o que desfocar */
+body:before{content:"";position:fixed;left:0;top:0;right:0;bottom:0;z-index:0;pointer-events:none;
+  background:radial-gradient(circle at 10% 0%,rgba(255,255,255,.95),rgba(255,255,255,0) 40%),
+             radial-gradient(circle at 95% 8%,rgba(0,0,0,.07),rgba(0,0,0,0) 28%),
+             radial-gradient(circle at 6% 100%,rgba(0,0,0,.08),rgba(0,0,0,0) 32%),
+             radial-gradient(circle at 80% 100%,rgba(255,255,255,.9),rgba(255,255,255,0) 40%),
+             linear-gradient(160deg,#F3F3F4,#E4E4E7)}
+.frame{position:relative;z-index:1;padding:14px;border-radius:38px;background:rgba(255,255,255,.38);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  border:1px solid rgba(255,255,255,.85);box-shadow:0 20px 50px rgba(0,0,0,.08)}
+
+/* cabecalho: titulo + pilula de data, tempo e dolar + estado */
+.head{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;
+  -webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;
+  justify-content:space-between;padding:6px 8px 14px}
+h1{font-size:42px;margin:0;font-weight:600;letter-spacing:-.03em;line-height:1}
+.subt{font-size:14px;color:#6B6B70;margin-top:8px}
+.pills{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+.pill{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;
+  padding:8px 10px 8px 8px;border-radius:40px;background:rgba(255,255,255,.75);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.95);box-shadow:0 8px 24px rgba(0,0,0,.06)}
+.seg{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:0 14px}
+.seg:first-child{padding-left:0}
+.dnum{width:46px;height:46px;border-radius:50%;background:#000;color:#fff;font-size:18px;font-weight:600;
+  text-align:center;line-height:46px;margin-right:12px;-webkit-flex:none;flex:none}
+.segt b{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.segt small{font-size:13px;color:#6B6B70;margin-left:3px}
+.segt span{display:block;font-size:12px;color:#6B6B70;margin-top:3px}
+.segt .inl{display:inline;font-size:14px;margin-left:6px}
+.segt small.cur{margin:0 4px 0 0}
+.vsep{width:1px;height:34px;background:#DADADD}
+#st{margin-left:10px;padding:13px 18px;border-radius:30px;background:#000;color:#fff;font-size:14px;font-weight:500}
+#st:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:8px}
+#st.off{background:#fff;color:#0A0A0A;box-shadow:inset 0 0 0 1.5px #0A0A0A}
+
+.wrap{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.cell{padding:6px;width:33.333%;-webkit-box-flex:1;-webkit-flex-grow:1;flex-grow:1}
+.cell.w2{width:66.666%}
+.cell.w3{width:100%}
+.card{height:100%;padding:20px;border-radius:30px;display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-flex-direction:column;flex-direction:column}
+/* branco meio cinza com vidro leve */
+.glass{background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 24px rgba(0,0,0,.05),inset 0 1px 0 #fff}
+/* preto OLED */
+.oled{background:#000;border:1px solid rgba(255,255,255,.08);color:#fff}
+
+.hd{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;
+  justify-content:space-between;-webkit-align-items:center;align-items:center}
+.lbl{font-size:16px;font-weight:600;color:#6B6B70}
+.oled .lbl{color:#9A9A9F}
+.chip{padding:5px 13px;border-radius:15px;background:#fff;font-size:14px;font-weight:600;
+  box-shadow:inset 0 0 0 1px #E3E3E6}
+.big{font-size:52px;font-weight:600;letter-spacing:-.03em;line-height:1.05;margin-top:10px}
+.big small{font-size:22px;font-weight:500;color:#6B6B70;margin-left:3px;letter-spacing:0}
+.oled .big small{color:#9A9A9F}
+.mid{font-size:32px}
+.sub{font-size:14px;color:#6B6B70;margin-top:6px;line-height:1.4}
+.oled .sub{color:#9A9A9F}
+.sp{-webkit-box-flex:1;-webkit-flex:1;flex:1;min-height:12px}
+
+/* barras: trilho cinza, preenchimento preto */
+.bar{height:10px;border-radius:5px;margin-top:auto;overflow:hidden;background:#DCDCDF}
+.bar i{display:block;height:100%;width:0;border-radius:5px;background:#0A0A0A;
+  -webkit-transition:width .5s;transition:width .5s}
+.oled .bar{background:#2A2A2C}
+.oled .bar i{background:#fff}
+/* alertas sem cor: listras (75%+) e listras fortes (90%+) */
+.hot{background:repeating-linear-gradient(135deg,#0A0A0A 0,#0A0A0A 4px,#8E8E93 4px,#8E8E93 8px) !important}
+.crit{background:repeating-linear-gradient(135deg,#0A0A0A 0,#0A0A0A 3px,#fff 3px,#fff 6px) !important}
+.oled .hot{background:repeating-linear-gradient(135deg,#fff 0,#fff 4px,#5C5C61 4px,#5C5C61 8px) !important}
+.oled .crit{background:repeating-linear-gradient(135deg,#fff 0,#fff 3px,#000 3px,#000 6px) !important}
+
+.split{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex:1;flex:1;margin-top:6px}
+.colL{width:36%;padding-right:22px;display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-flex-direction:column;flex-direction:column}
+.colR{-webkit-flex:1;flex:1;min-width:0;display:-webkit-box;display:-webkit-flex;display:flex;
+  -webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:flex-end;justify-content:flex-end}
+.rows{margin-top:auto;padding-top:12px}
+.row{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;
+  padding:9px 0;border-top:1px solid #E1E1E4;font-size:15px}
+.row span{-webkit-box-flex:1;-webkit-flex:1;flex:1;margin-left:10px;color:#3A3A3D}
+.row b{font-weight:600}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%}
+.k{background:#0A0A0A}
+.g{background:#8E8E93}
+.lg{background:#C9C9CD}
+canvas.chart{display:block;width:100%}
+#cg{height:150px}
+#ng{height:90px;margin-top:14px}
+#gg{height:58px;margin:12px 0}
+.legend{font-size:13px;color:#6B6B70;margin-top:10px}
+.legend span{margin-right:18px}
+.legend .dot{margin-right:6px}
+
+.cores{display:-webkit-box;display:-webkit-flex;display:flex;margin:14px -3px 0}
+.core{-webkit-box-flex:1;-webkit-flex:1 1 0;flex:1 1 0;min-width:0;margin:0 3px;text-align:center;
+  font-size:11px;color:#9A9A9F}
+.core span{display:block;height:72px;border-radius:16px;background:#1C1C1E;position:relative;
+  overflow:hidden;margin-bottom:6px}
+.core span i{position:absolute;left:0;right:0;bottom:0;height:0;background:#fff;
+  -webkit-transition:height .5s;transition:height .5s}
+.netup{font-size:15px;margin-top:8px;color:#9A9A9F}
+.netup b{color:#fff;font-weight:600;font-size:18px;margin-right:6px}
+
+@media (max-width:760px){
+  .cell,.cell.w2,.cell.w3{width:100%}
+  .split{-webkit-flex-direction:column;flex-direction:column}
+  .colL{width:100%;padding-right:0}
+  .colR{margin-top:14px}
+  .big{font-size:44px}
+  h1{font-size:34px}
+  .pills{width:100%;margin-top:12px}
+  .pill{-webkit-flex-wrap:wrap;flex-wrap:wrap;border-radius:28px;-webkit-box-flex:1;-webkit-flex:1;flex:1}
+  .vsep{display:none}
+  .seg{padding:6px 10px}
+}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div class="ttl"><h1 id="host">PC</h1><div class="subt" id="up">&nbsp;</div></div>
+    <div class="pills">
+      <div class="pill">
+        <div class="seg">
+          <div class="dnum" id="dd">--</div>
+          <div class="segt"><div><b id="hm">--:--</b><small id="sec"></small></div><span id="dt">--</span></div>
+        </div>
+        <div class="vsep"></div>
+        <div class="seg">
+          <div class="segt"><div><b id="wtemp">--</b><small>&deg;C</small><span class="inl" id="wdesc">Tempo</span></div><span id="winfo">sem dados</span></div>
+        </div>
+        <div class="vsep"></div>
+        <div class="seg">
+          <div class="segt"><div><small class="cur">R$</small><b id="usd">--</b></div><span id="usdinfo">dolar</span></div>
+        </div>
+      </div>
+      <div id="st">conectando</div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="cell w2"><div class="card glass">
+      <div class="hd"><span class="lbl">Processador</span><span class="chip"><span id="ctemp">--</span>&deg;C</span></div>
+      <div class="split">
+        <div class="colL">
+          <div class="big"><span id="cpu">--</span><small>%</small></div>
+          <div class="sub" id="freq">--</div>
+          <div class="rows">
+            <div class="row"><i class="dot k"></i><span>Processador</span><b id="rc">--</b></div>
+            <div class="row"><i class="dot g"></i><span>Memoria</span><b id="rm">--</b></div>
+            <div class="row"><i class="dot lg"></i><span>Carga media</span><b id="load">--</b></div>
+          </div>
+        </div>
+        <div class="colR">
+          <canvas class="chart" id="cg"></canvas>
+          <div class="legend"><span><i class="dot k"></i>Processador</span><span><i class="dot g"></i>Memoria</span></div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="cell"><div class="card oled">
+      <div class="hd"><span class="lbl">Rede</span></div>
+      <div class="big mid" id="dn">--</div>
+      <div class="sub">baixando</div>
+      <div class="netup"><b id="upl">--</b>enviando</div>
+      <div class="sp"></div>
+      <canvas class="chart" id="ng"></canvas>
+    </div></div>
+
+    <div class="cell"><div class="card glass">
+      <div class="hd"><span class="lbl">Memoria</span></div>
+      <div class="big"><span id="ram">--</span><small>%</small></div>
+      <div class="sub" id="raminfo"></div>
+      <div class="sub" id="swapinfo" style="margin-bottom:14px"></div>
+      <div class="bar"><i id="rambar"></i></div>
+    </div></div>
+
+    <div class="cell" id="gpucell"><div class="card glass">
+      <div class="hd"><span class="lbl" id="gname">Placa de video</span></div>
+      <div class="big"><span id="gpu">--</span><small>%</small></div>
+      <div class="sub" id="gpuinfo"></div>
+      <canvas class="chart" id="gg"></canvas>
+      <div class="bar"><i id="gpubar"></i></div>
+    </div></div>
+
+    <div class="cell"><div class="card glass">
+      <div class="hd"><span class="lbl">Disco (/)</span></div>
+      <div class="big"><span id="dsk">--</span><small>%</small></div>
+      <div class="sub" id="dskinfo" style="margin-bottom:14px"></div>
+      <div class="sp"></div>
+      <div class="bar"><i id="dskbar"></i></div>
+    </div></div>
+
+    <div class="cell w3"><div class="card oled">
+      <div class="hd"><span class="lbl">Nucleos do processador</span><span class="sub" id="coreinfo" style="margin:0"></span></div>
+      <div class="cores" id="cores"></div>
+    </div></div>
+  </div>
+</div>
+<script>
+var hc = [], hr = [], hg = [], hn = [], hu = [], built = 0;
+var DIAS = ["domingo","segunda-feira","terca-feira","quarta-feira","quinta-feira","sexta-feira","sabado"];
+var MESES = ["janeiro","fevereiro","marco","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+function $(id){ return document.getElementById(id); }
+function pad(n){ return n < 10 ? "0" + n : "" + n; }
+function ptn(v, dec){ return v.toFixed(dec).replace(".", ","); }
+function gb(b){ return (b / 1073741824).toFixed(1) + " GB"; }
+function rate(b){
+  if (b > 1048576) return (b / 1048576).toFixed(1) + " MB/s";
+  return Math.round(b / 1024) + " KB/s";
+}
+function cls(p){ return p >= 90 ? "crit" : (p >= 75 ? "hot" : ""); }
+function bar(id, p){ var e = $(id); e.style.width = p + "%"; e.className = cls(p); }
+function push(a, v){ a.push(v); if (a.length > 60) a.shift(); }
+function norm(a, m){ var r = [], i; for (i = 0; i < a.length; i++) r.push(a[i] / m * 100); return r; }
+
+function clock(){
+  var n = new Date();
+  $("dd").innerHTML = n.getDate();
+  $("hm").innerHTML = pad(n.getHours()) + ":" + pad(n.getMinutes());
+  $("sec").innerHTML = pad(n.getSeconds());
+  $("dt").innerHTML = DIAS[n.getDay()] + ", " + MESES[n.getMonth()];
+}
+function wdesc(c){
+  if (c === 0) return "Ceu limpo";
+  if (c <= 2) return "Poucas nuvens";
+  if (c === 3) return "Nublado";
+  if (c === 45 || c === 48) return "Neblina";
+  if (c >= 51 && c <= 57) return "Garoa";
+  if (c >= 61 && c <= 67) return "Chuva";
+  if (c >= 71 && c <= 77) return "Neve";
+  if (c >= 80 && c <= 82) return "Pancadas de chuva";
+  if (c >= 95) return "Tempestade";
+  return "Tempo";
+}
+function fit(c){
+  var w = c.clientWidth * 2, h = c.clientHeight * 2;
+  if (w && h && (c.width !== w || c.height !== h)){ c.width = w; c.height = h; }
+}
+/* grafico de linhas suaves: grade tracejada, preenchimento leve e ponto no valor atual */
+function chart(id, series, dark){
+  var c = $(id); fit(c);
+  var x = c.getContext("2d"), w = c.width, h = c.height, pd = 12, step = (w - pd * 2) / 59;
+  var k, i, a, n, pts, s, g, p, m, last;
+  x.clearRect(0, 0, w, h);
+  x.lineWidth = 1; x.strokeStyle = dark ? "#262628" : "#D9D9DC";
+  if (x.setLineDash) x.setLineDash([6, 8]);
+  for (i = 0; i < 3; i++){
+    x.beginPath(); x.moveTo(0, pd + i * (h - pd * 2) / 2); x.lineTo(w, pd + i * (h - pd * 2) / 2); x.stroke();
+  }
+  if (x.setLineDash) x.setLineDash([]);
+  for (k = series.length - 1; k >= 0; k--){
+    s = series[k]; a = s.data; n = a.length;
+    if (n < 2) continue;
+    pts = [];
+    for (i = 0; i < n; i++) pts.push({x: w - pd - (n - 1 - i) * step, y: h - pd - (a[i] / 100) * (h - pd * 2)});
+    x.beginPath(); x.moveTo(pts[0].x, pts[0].y);
+    for (i = 1; i < n; i++){
+      p = pts[i - 1]; m = {x: (p.x + pts[i].x) / 2, y: (p.y + pts[i].y) / 2};
+      x.quadraticCurveTo(p.x, p.y, m.x, m.y);
+    }
+    last = pts[n - 1]; x.lineTo(last.x, last.y);
+    x.strokeStyle = s.color; x.lineWidth = s.w; x.lineCap = "round"; x.lineJoin = "round"; x.stroke();
+    if (s.fill){
+      x.lineTo(last.x, h); x.lineTo(pts[0].x, h); x.closePath();
+      g = x.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, dark ? "rgba(255,255,255,.16)" : "rgba(10,10,10,.12)");
+      g.addColorStop(1, dark ? "rgba(255,255,255,0)" : "rgba(10,10,10,0)");
+      x.fillStyle = g; x.fill();
+    }
+    x.beginPath(); x.arc(last.x - 2, last.y, 8, 0, Math.PI * 2);
+    x.fillStyle = s.color; x.fill();
+    x.lineWidth = 3; x.strokeStyle = dark ? "#000" : "#fff"; x.stroke();
+  }
+}
+function fmtUp(s){
+  var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return "ligado ha " + (d ? d + "d " : "") + h + "h " + m + "m";
+}
+function render(d){
+  var i, j, h, t, m, w = d.extra && d.extra.weather, u = d.extra && d.extra.usd;
+  $("host").innerHTML = d.host;
+  $("up").innerHTML = fmtUp(d.uptime);
+  $("cpu").innerHTML = Math.round(d.cpu);
+  $("rc").innerHTML = Math.round(d.cpu) + "%";
+  $("rm").innerHTML = Math.round(d.ram.pct) + "%";
+  $("ctemp").innerHTML = d.temp === null ? "--" : d.temp;
+  $("freq").innerHTML = d.freq ? d.freq + " MHz" : "uso medio";
+  $("load").innerHTML = d.load[0].toFixed(2);
+  push(hc, d.cpu); push(hr, d.ram.pct);
+  chart("cg", [{data: hc, color: "#0A0A0A", w: 4, fill: true}, {data: hr, color: "#9A9A9E", w: 3}], false);
+
+  if (!built || $("cores").children.length !== d.cores.length){
+    h = "";
+    for (i = 0; i < d.cores.length; i++) h += '<div class="core"><span><i></i></span>' + i + "</div>";
+    $("cores").innerHTML = h; built = 1;
+  }
+  m = $("cores").getElementsByTagName("i");
+  for (j = 0; j < m.length; j++){ m[j].style.height = d.cores[j] + "%"; m[j].className = cls(d.cores[j]); }
+  $("coreinfo").innerHTML = d.cores.length + " nucleos";
+
+  $("ram").innerHTML = Math.round(d.ram.pct);
+  $("raminfo").innerHTML = gb(d.ram.used) + " de " + gb(d.ram.total);
+  $("swapinfo").innerHTML = "Swap: " + gb(d.swap.used) + " de " + gb(d.swap.total);
+  bar("rambar", d.ram.pct);
+  $("dsk").innerHTML = Math.round(d.disk.pct);
+  $("dskinfo").innerHTML = gb(d.disk.used) + " de " + gb(d.disk.total);
+  bar("dskbar", d.disk.pct);
+
+  $("dn").innerHTML = rate(d.net.down);
+  $("upl").innerHTML = rate(d.net.up);
+  push(hn, d.net.down); push(hu, d.net.up);
+  m = 50000;
+  for (i = 0; i < hn.length; i++){ if (hn[i] > m) m = hn[i]; if (hu[i] > m) m = hu[i]; }
+  chart("ng", [{data: norm(hn, m), color: "#FFFFFF", w: 4, fill: true}, {data: norm(hu, m), color: "#6B6B70", w: 3}], true);
+
+  if (w){
+    $("wdesc").innerHTML = wdesc(w.code);
+    $("wtemp").innerHTML = Math.round(w.temp);
+    $("winfo").innerHTML = "min " + Math.round(w.min) + "&deg; &middot; max " + Math.round(w.max) + "&deg; &middot; chuva " + w.rain + "%";
+  }
+  if (u){
+    $("usd").innerHTML = ptn(u.bid, 2);
+    $("usdinfo").innerHTML = "dolar " + (u.pct > 0 ? "+" : "") + ptn(u.pct, 2) + "%";
+  }
+  if (d.gpu){
+    $("gname").innerHTML = d.gpu.name;
+    $("gpu").innerHTML = Math.round(d.gpu.load);
+    t = [];
+    if (d.gpu.temp !== null) t.push(Math.round(d.gpu.temp) + " &deg;C");
+    if (d.gpu.vram_total) t.push("VRAM " + gb(d.gpu.vram_used) + " / " + gb(d.gpu.vram_total));
+    $("gpuinfo").innerHTML = t.join(" &middot; ");
+    bar("gpubar", d.gpu.load);
+    push(hg, d.gpu.load);
+    chart("gg", [{data: hg, color: "#0A0A0A", w: 4, fill: true}], false);
+  } else {
+    $("gpucell").style.display = "none";
+  }
+}
+function tick(){
+  var r = new XMLHttpRequest();
+  r.open("GET", "/api/stats?t=" + new Date().getTime(), true);
+  r.timeout = 3000;
+  r.onreadystatechange = function(){
+    if (r.readyState !== 4) return;
+    var ok = false;
+    if (r.status === 200){
+      try { render(JSON.parse(r.responseText)); ok = true; } catch (e) {}
+    }
+    $("st").innerHTML = ok ? "ao vivo" : "sem conexao";
+    $("st").className = ok ? "" : "off";
+    setTimeout(tick, 1000);
+  };
+  r.send();
+}
+clock();
+setInterval(clock, 1000);
+/* PREVIEW: dados de mentira, sem servidor */
+var t0 = 0;
+function fake(){
+  t0++;
+  var cores = [], i;
+  for (i = 0; i < 12; i++) cores[i] = Math.max(2, Math.min(100, 35 + 40 * Math.sin((t0 + i * 3) / 4)));
+  var cpu = 38 + 30 * Math.sin(t0 / 5);
+  render({host: "cachyos", uptime: 93000, cpu: cpu, cores: cores, freq: 3650, temp: 54, load: [1.42, 1.1, 0.9],
+    ram: {used: 9.1e9, total: 16e9, pct: 57 + 4 * Math.sin(t0 / 7)}, swap: {used: 0.3e9, total: 8e9, pct: 4},
+    disk: {used: 210e9, total: 500e9, pct: 42}, net: {down: 850000 + 700000 * Math.sin(t0 / 3), up: 120000 + 60000 * Math.sin(t0 / 2)},
+    gpu: {name: "GPU AMD", load: 30 + 25 * Math.sin(t0 / 4), temp: 48, vram_used: 2.1e9, vram_total: 8e9},
+    extra: {weather: {temp: 29, feels: 31, hum: 52, code: 2, min: 20, max: 33, rain: 40}, usd: {bid: 5.43, pct: -0.35}}});
+  $("st").innerHTML = "ao vivo";
+}
+fake();
+setInterval(fake, 1000);
+</script>
+</body>
+</html>
